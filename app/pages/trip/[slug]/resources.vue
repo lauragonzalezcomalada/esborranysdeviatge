@@ -342,7 +342,7 @@ async function saveEditedResource() {
 
 <template>
   <main
-    class="min-h-screen w-full overflow-hidden bg-(--app-bg) flex flex-col py-2 md:py-4 px-4 md:px-8 pb-15 md:pb-5"
+    class="min-h-screen w-full overflow-hidden flex flex-col py-2 md:py-4 px-4 md:px-8 pb-15 md:pb-5"
   >
     <div class="relative mt-4 flex flex-col w-full items-center justify-center gap-3 md:mt-30">
       <div class="flex gap-2 w-full justify-end">

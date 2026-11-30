@@ -61,31 +61,52 @@ watch(
       await refreshTrip(id)
       loadedId.value = id
     } catch (error) {
-      pageError.value
-        = error instanceof Error ? error.message : t('errors.loadTrip')
+      pageError.value = error instanceof Error ? error.message : t('errors.loadTrip')
     }
   },
   { immediate: true }
 )
+
+const colorMode = useColorMode()
+const dotBase = ref('#343b36')
+const dotActive = ref('#ffffff')
+
+function readDotColors() {
+  const styles = getComputedStyle(document.documentElement)
+  const base = styles.getPropertyValue('--ui-text').trim()
+  const active = styles.getPropertyValue('--ui-bg-elevated').trim()
+  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(base)) dotBase.value = base
+  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(active)) dotActive.value = active
+}
+
+watch(
+  () => colorMode.value,
+  () => nextTick(readDotColors)
+)
+
+onMounted(() => {
+  readDotColors()
+})
 </script>
 
 <template>
-  <div class="relative flex h-dvh flex-col">
+  <div class="relative isolate flex h-dvh flex-col overflow-hidden bg-(--app-bg)">
+    <DotGrid
+      class="pointer-events-none"
+      :base-color="dotBase"
+      :active-color="dotActive"
+      :dot-size="2"
+      :gap="10"
+      :style="{ position: 'absolute', inset: '0', zIndex: -1 }"
+      :opacity="0.3"
+    />
     <div class="z-30 shrink-0 md:h-0 0">
       <div
         class="mx-auto flex w-full max-w-lg flex-col gap-3 px-4 pt-3 pb-2 md:pointer-events-none md:block md:max-w-none md:p-0"
       >
         <div class="pointer-events-auto md:hidden">
-          <TripHeader
-            v-if="trip"
-            :trip="trip"
-            :edit-mode="editMode"
-            @edit="openEditor"
-          />
-          <p
-            v-if="pageError"
-            class="pointer-events-auto mt-2 max-w-xs text-xs text-red-300"
-          >
+          <TripHeader v-if="trip" :trip="trip" :edit-mode="editMode" @edit="openEditor" />
+          <p v-if="pageError" class="pointer-events-auto mt-2 max-w-xs text-xs text-red-300">
             {{ pageError }}
           </p>
         </div>
@@ -93,9 +114,7 @@ watch(
         <div
           class="pointer-events-auto relative mx-auto flex w-full max-w-full flex-wrap items-center justify-center gap-2 md:fixed md:top-8 md:left-1/2 md:block md:w-fit md:-translate-x-1/2"
         >
-          <div
-            class="flex shrink-0 items-center gap-2 md:absolute md:top-0 md:right-full md:mr-2"
-          >
+          <div class="flex shrink-0 items-center gap-2 md:absolute md:top-0 md:right-full md:mr-2">
             <LocaleSwitch mobile-side="bottom" />
             <ColorModeSelect mobile-side="bottom" />
           </div>
@@ -108,28 +127,28 @@ watch(
               class="font-bold tracking-tighter hover:underline"
               exact-active-class="underline"
             >
-              {{ t("nav.itinerary") }}
+              {{ t('nav.itinerary') }}
             </NuxtLink>
             <NuxtLink
               :to="`/trip/${navTripId}/planning`"
               class="font-bold tracking-tighter hover:underline"
               exact-active-class="underline"
             >
-              {{ t("nav.planning") }}
+              {{ t('nav.planning') }}
             </NuxtLink>
             <NuxtLink
               :to="`/trip/${navTripId}/resources`"
               class="font-bold tracking-tighter hover:underline"
               exact-active-class="underline"
             >
-              {{ t("nav.resources") }}
+              {{ t('nav.resources') }}
             </NuxtLink>
             <NuxtLink
               :to="`/trip/${navTripId}/lists`"
               class="font-bold tracking-tighter hover:underline"
               exact-active-class="underline"
             >
-              {{ t("nav.lists") }}
+              {{ t('nav.lists') }}
             </NuxtLink>
           </nav>
         </div>
@@ -139,17 +158,9 @@ watch(
     <div class="relative min-h-0 flex-1 overflow-y-auto">
       <div class="relative h-full min-h-0">
         <div class="absolute top-0 left-0 z-20 hidden p-8 md:block">
-          <TripHeader
-            v-if="trip"
-            :trip="trip"
-            :edit-mode="editMode"
-            @edit="openEditor"
-          />
+          <TripHeader v-if="trip" :trip="trip" :edit-mode="editMode" @edit="openEditor" />
 
-          <p
-            v-if="pageError"
-            class="mt-2 max-w-xs text-xs text-red-300"
-          >
+          <p v-if="pageError" class="mt-2 max-w-xs text-xs text-red-300">
             {{ pageError }}
           </p>
         </div>
@@ -167,11 +178,7 @@ watch(
       }"
     >
       <template #body>
-        <UForm
-          id="edit-trip-form"
-          class="flex flex-col gap-3"
-          :on-submit="saveTripDetails"
-        >
+        <UForm id="edit-trip-form" class="flex flex-col gap-3" :on-submit="saveTripDetails">
           <UFormField
             :label="t('common.name')"
             required
@@ -222,15 +229,10 @@ watch(
             class="font-bold text-(--ui-bg-elevated)"
             @click="removeTrip"
           >
-            {{ t("trip.delete") }}
+            {{ t('trip.delete') }}
           </UButton>
-          <UButton
-            type="submit"
-            form="edit-trip-form"
-          >
-            {{
-              t("common.save")
-            }}
+          <UButton type="submit" form="edit-trip-form">
+            {{ t('common.save') }}
           </UButton>
         </div>
       </template>

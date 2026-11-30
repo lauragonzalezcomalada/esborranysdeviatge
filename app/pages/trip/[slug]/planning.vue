@@ -477,7 +477,7 @@ const memberTripTotals = computed(() => {
 
 <template>
   <main
-    class="min-h-screen w-full overflow-x-hidden bg-(--app-bg) flex flex-col py-2 md:py-4 px-4 md:px-8 pb-15 md:pb-5"
+    class="min-h-screen w-full overflow-x-hidden flex flex-col py-2 md:py-4 px-4 md:px-8 pb-15 md:pb-5"
   >
     <div class="relative flex w-full flex-col max-md:mt-2 md:mt-24">
       <div class="flex w-full flex-col items-center gap-3">

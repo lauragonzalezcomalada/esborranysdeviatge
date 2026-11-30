@@ -55,6 +55,11 @@
   },
   "home": {
     "yourTrips": "Els teus viatges",
+    "create": "crea",
+    "edit": "edita",
+    "plan": "planifica",
+    "live": "vive",
+    "heading": "els teus viatges a mida",
     "newTrip": "Nou viatge",
     "tripNameQuestion": "Com li diràs?",
     "tripNamePlaceholder": "Nom del viatge",

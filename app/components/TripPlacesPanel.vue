@@ -11,7 +11,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'focus-place': [id: string]
-  'reorder': [places: Place[]]
+  reorder: [places: Place[]]
   'edit-place': [id: string]
   'delete-place': [id: string]
 }>()
@@ -26,10 +26,8 @@ function formatVisitDate(date: Date) {
     day: 'numeric'
   }).formatToParts(date)
   return {
-    day: parts.find(part => part.type === 'day')?.value ?? '',
-    month: (
-      parts.find(part => part.type === 'month')?.value ?? ''
-    ).toUpperCase()
+    day: parts.find((part) => part.type === 'day')?.value ?? '',
+    month: (parts.find((part) => part.type === 'month')?.value ?? '').toUpperCase()
   }
 }
 
@@ -140,20 +138,17 @@ function dropPlace(index: number) {
           v-else
           class="flex shrink-0 flex-col items-center justify-end rounded-xl p-1.5 md:p-2.5 text-xs md:text-sm font-medium whitespace-nowwrap bg-[var(--ui-bg-elevated)]"
         >
-          <span
-            class="text-md md:text-lg text-center font-bold tracking-tight leading-none"
-          >{{ placeDates[index]?.day }}</span>
-          <span
-            class="text-xs md:text-sm text-center font-bold tracking-tight leading-none"
-          >{{ placeDates[index]?.month }}</span>
+          <span class="text-md md:text-lg text-center font-bold tracking-tight leading-none">{{
+            placeDates[index]?.day
+          }}</span>
+          <span class="text-xs md:text-sm text-center font-bold tracking-tight leading-none">{{
+            placeDates[index]?.month
+          }}</span>
         </div>
         <UCard
-          class="min-w-0 flex-1 cursor-grab transition-colors active:cursor-grabbing"
-          :class="
-            place.id === focusedPlaceId
-              ? 'bg-(--ui-bg)/80 ring-[var(--ui-border-accented)]'
-              : ''
-          "
+          class="min-w-0 flex-1 cursor-grab transition-colors active:cursor-grabbing ring-0"
+          :class="place.id === focusedPlaceId ? 'bg-(--ui-text)  text-(--ui-bg)' : ''"
+          :ui="{ root: 'divide-y divide-(--ui-border-accented)' }"
         >
           <template #header>
             <div class="flex items-center justify-between gap-4">
@@ -169,27 +164,18 @@ function dropPlace(index: number) {
                 <h2 class="text-xl font-semibold tracking-tight">
                   {{ place.name }}
                 </h2>
-                <p
-                  v-if="place.days"
-                  class="text-sm"
-                >
-                  {{ t("common.daysCount", place.days) }}
+                <p v-if="place.days" class="text-sm">
+                  {{ t('common.daysCount', place.days) }}
                 </p>
               </div>
-              <div
-                v-if="editing"
-                class="flex items-center gap-2"
-              >
+              <div v-if="editing" class="flex items-center gap-2">
                 <UButton
                   variant="link"
                   color="success"
                   :aria-label="t('places.edit')"
                   @click="emit('edit-place', place.id)"
                 >
-                  <UIcon
-                    name="i-lucide-pencil"
-                    class="size-4 text-(--ui-text-contrast)"
-                  />
+                  <UIcon name="i-lucide-pencil" class="size-4 text-(--ui-text-contrast)" />
                 </UButton>
                 <UButton
                   type="submit"
@@ -210,10 +196,7 @@ function dropPlace(index: number) {
               </div>
             </div>
           </template>
-          <template
-            v-if="!isPlaceCollapsed(place.id) && place.description"
-            #default
-          >
+          <template v-if="!isPlaceCollapsed(place.id) && place.description" #default>
             <div>
               {{ place.description }}
             </div>

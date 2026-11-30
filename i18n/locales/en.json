@@ -55,6 +55,11 @@
   },
   "home": {
     "yourTrips": "Your trips",
+    "create": "create",
+    "edit": "edit",
+    "plan": "plan",
+    "live": "live",
+    "heading": "your own adventures",
     "newTrip": "New trip",
     "tripNameQuestion": "What are you going to call it?",
     "tripNamePlaceholder": "Trip name",

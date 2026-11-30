@@ -55,6 +55,11 @@
   },
   "home": {
     "yourTrips": "Tus viajes",
+    "create": "crea",
+    "edit": "edita",
+    "live": "vive",
+    "plan": "planifica",
+    "heading": "tus viajes a medida",
     "newTrip": "Nuevo viaje",
     "tripNameQuestion": "¿Cómo le vas a llamar?",
     "tripNamePlaceholder": "Nombre del viaje",

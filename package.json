@@ -18,6 +18,7 @@
     "@nuxt/ui": "^4.11.0",
     "@nuxtjs/i18n": "^10.6.0",
     "@nuxtjs/supabase": "^2.1.0",
+    "gsap": "^3.15.1",
     "maplibre-gl": "^6.16.0",
     "nuxt": "^4.5.2",
     "tailwindcss": "^4.3.3"

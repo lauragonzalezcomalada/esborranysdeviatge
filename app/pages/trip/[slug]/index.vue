@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="relative h-full min-h-0 overflow-hidden bg-[var(--app-bg)]">
+  <main class="relative h-full min-h-0 overflow-hidden">
     <div
       v-if="tripId"
       class="flex h-full min-h-0 flex-col md:absolute md:inset-0 md:flex-row"
