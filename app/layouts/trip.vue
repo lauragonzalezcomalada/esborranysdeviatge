@@ -102,7 +102,7 @@ onMounted(() => {
     />
     <div class="z-30 shrink-0 md:h-0 0">
       <div
-        class="mx-auto flex w-full max-w-lg flex-col gap-3 px-4 pt-3 pb-2 md:pointer-events-none md:block md:max-w-none md:p-0"
+        class="mx-auto flex w-full max-w-lg flex-col md:gap-3 px-4 pt-3 md:pb-2 pb-1 md:pointer-events-none md:block md:max-w-none md:p-0"
       >
         <div class="pointer-events-auto md:hidden">
           <TripHeader v-if="trip" :trip="trip" :edit-mode="editMode" @edit="openEditor" />

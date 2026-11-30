@@ -477,9 +477,9 @@ const memberTripTotals = computed(() => {
 
 <template>
   <main
-    class="min-h-screen w-full overflow-x-hidden flex flex-col py-2 md:py-4 px-4 md:px-8 pb-15 md:pb-5"
+    class="min-h-screen w-full overflow-x-hidden flex flex-col md:py-4 px-4 md:px-8 pb-15 md:pb-5"
   >
-    <div class="relative flex w-full flex-col max-md:mt-2 md:mt-24">
+    <div class="relative flex w-full flex-col max-md:mt-0 md:mt-24">
       <div class="flex w-full flex-col items-center gap-3">
         <div class="hidden w-full items-center justify-center gap-3 md:flex">
           <div class="flex max-w-[50vw] flex-col items-center gap-2">
@@ -511,9 +511,9 @@ const memberTripTotals = computed(() => {
             €
           </div>
         </div>
-        <div class="flex w-full flex-col items-end gap-2 md:hidden">
+        <div class="flex w-full flex-col items-end gap-1 md:hidden mb-2">
           <div
-            class="flex flex-col gap-1 rounded-full bg-(--ui-text) px-2 py-2 whitespace-nowrap text-(--ui-text-contrast)"
+            class="flex flex-col gap-1 rounded-full bg-(--ui-text) px-1.5 py-1 text-sm whitespace-nowrap text-(--ui-text-contrast)"
           >
             <span class="hidden md:inline">{{ t('common.total') }}</span>
             {{ tripTotal.toFixed(2) }}

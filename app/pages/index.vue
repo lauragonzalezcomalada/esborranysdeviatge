@@ -180,6 +180,7 @@ const textColors = ['text-(--ui-edit-text)', 'text-(--ui-create-text)', 'text-(-
               sideOffset: 8,
               onOpenAutoFocus: (event) => event.preventDefault()
             }"
+            :ui="{ content: 'ring-0' }"
           >
             <UButton
               icon="i-lucide-user"
@@ -349,7 +350,7 @@ const textColors = ['text-(--ui-edit-text)', 'text-(--ui-create-text)', 'text-(-
       </h1>
 
       <h1
-        class="pb-10 md:pb-0 whitespace-nowrap tracking-tighter text-[12vw] font-bold leading-none expand text-shadow-sm text-shadow-[color:var(--glass-shadow)]"
+        class="pb-25 md:pb-0 whitespace-nowrap tracking-tighter text-[12vw] font-bold leading-none expand text-shadow-sm text-shadow-[color:var(--glass-shadow)]"
       >
         {{ $t('app.wordmark') }}
       </h1>
