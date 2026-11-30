@@ -341,7 +341,7 @@ const textColors = ['text-(--ui-edit-text)', 'text-(--ui-create-text)', 'text-(-
       </div>
 
       <h1
-        class="hidden md:flex mt-100 md:mt-80 pb-10 md:pb-0 whitespace-nowrap tracking-tighter text-[6vw] md:text-[2.5vw] self-end leading-none text-shadow-sm text-shadow-[color:var(--glass-shadow)]"
+        class="mt-50 md:mt-80 pb-10 md:pb-0 whitespace-nowrap tracking-tighter text-[6vw] md:text-[2.5vw] self-end leading-none text-shadow-sm text-shadow-[color:var(--glass-shadow)]"
       >
         <span :class="textColors[wordIndex % textColors.length]">
           {{ typedWord }}
