@@ -7,7 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 
 setWorkerUrl(maplibreWorkerUrl)
 
-const maxGlobeDiameter = '90vh'
+const maxGlobeDiameter = '85vh'
 
 const props = defineProps<{
   places: Place[]
@@ -96,17 +96,12 @@ function renderPlaceMarkers() {
     pin.type = 'button'
     const isFocused = place.id === props.focusedPlaceId
     pin.className = [
-      'flex cursor-pointer items-center justify-center rounded-full border-0 p-0 font-semibold leading-none text-slate-950',
+      'flex cursor-pointer items-center justify-center rounded-full border-0 p-0 font-semibold leading-none text-slate-950 ',
       index === undefined ? 'size-3' : 'size-6 text-[11px]',
-      isFocused
-        ? 'bg-amber-400 ring-4 ring-amber-400/30'
-        : 'bg-green-400 ring-4 ring-green-400/30'
+      isFocused ? 'bg-amber-400 ring-4 ring-amber-400/30' : 'bg-green-400 ring-4 ring-green-400/30'
     ].join(' ')
     pin.textContent = index === undefined ? '' : String(index + 1)
-    pin.setAttribute(
-      'aria-label',
-      index === undefined ? place.name : `${index + 1}. ${place.name}`
-    )
+    pin.setAttribute('aria-label', index === undefined ? place.name : `${index + 1}. ${place.name}`)
     pin.addEventListener('click', (event) => {
       event.stopPropagation()
       emit('focus-place', place.id)
@@ -114,17 +109,13 @@ function renderPlaceMarkers() {
     })
 
     markers.push(
-      new Marker({ element: pin, anchor: 'center' })
-        .setLngLat(place.coordinates)
-        .addTo(map)
+      new Marker({ element: pin, anchor: 'center' }).setLngLat(place.coordinates).addTo(map)
     )
   }
 }
 
 function mountAttribution() {
-  const attrib = map
-    ?.getContainer()
-    .querySelector<HTMLElement>('.maplibregl-ctrl-attrib')
+  const attrib = map?.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-attrib')
   const host = attributionHost.value
   if (!attrib || !host || attrib.parentElement === host) {
     return
@@ -149,7 +140,7 @@ function focusPlace(id: string | null | undefined) {
   if (!id) {
     return
   }
-  const place = props.places.find(item => item.id === id)
+  const place = props.places.find((item) => item.id === id)
   if (!place?.coordinates) {
     return
   }
@@ -162,8 +153,8 @@ function showPreview(coordinates: [number, number]) {
   }
   if (!previewMarker) {
     const pin = document.createElement('div')
-    pin.className
-      = 'size-4 rounded-full border-2 border-white bg-amber-300 ring-4 ring-amber-300/40'
+    pin.className =
+      'size-4 rounded-full border-2 border-white bg-amber-300 ring-4 ring-amber-300/40'
     pin.setAttribute('aria-hidden', 'true')
     previewMarker = new Marker({ element: pin, anchor: 'center' })
   }
@@ -233,18 +224,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pointer-events-none absolute inset-y-0 inset-x-4 md:inset-x-0">
-    <div
-      class="flex h-full min-w-0 items-center justify-center [container-type:size]"
-    >
+    <div class="flex h-full min-w-0 items-center justify-center [container-type:size]">
       <div
-        class="pointer-events-auto relative aspect-square max-h-full min-w-0 max-w-full overflow-hidden rounded-full transition-[width,transform] duration-500 ease-out"
+        class="pointer-events-auto relative aspect-square max-h-full min-w-0 max-w-full overflow-hidden rounded-full transition-[width,transform] duration-500 ease-out md:mt-15"
         :class="places.length > 0 ? 'md:translate-x-[20%]' : ''"
         :style="{ width: `min(${maxGlobeDiameter}, 100%)` }"
       >
-        <div
-          ref="container"
-          class="h-full w-full"
-        />
+        <div ref="container" class="h-full w-full" />
         <!--   <div
           v-show="shadowVisible"
           class="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_48px_10px_rgba(2,6,23,0.45)]"

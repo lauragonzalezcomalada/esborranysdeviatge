@@ -141,6 +141,7 @@ const textColors = ['text-(--ui-edit-text)', 'text-(--ui-create-text)', 'text-(-
       :gap="10"
       :style="{ position: 'absolute', inset: '0' }"
       :opacity="0.5"
+      :shock-strength="0"
     />
     <div
       class="relative z-10 flex h-full w-full flex-col items-center justify-between py-8 px-[10vw]"

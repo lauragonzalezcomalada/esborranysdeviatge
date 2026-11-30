@@ -99,6 +99,7 @@ onMounted(() => {
       :gap="10"
       :style="{ position: 'absolute', inset: '0', zIndex: -1 }"
       :opacity="0.3"
+      :shock-strength="0"
     />
     <div class="z-30 shrink-0 md:h-0 0">
       <div

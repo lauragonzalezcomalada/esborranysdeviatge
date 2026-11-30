@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
       v-if="tripId"
       class="flex h-full min-h-0 flex-col md:absolute md:inset-0 md:flex-row"
     >
-      <div class="flex shrink-0 justify-center gap-2 px-4 py-2 md:hidden">
+      <div class="relative z-10 flex shrink-0 justify-center gap-2 px-4 py-2 md:hidden">
         <button
           type="button"
           class="flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold tracking-tight"
@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div
-        class="flex min-h-0 flex-col overflow-hidden max-md:flex-1 md:h-full md:shrink-0 md:pt-24 pb-15 md:pb-5"
+        class="relative z-10 flex min-h-0 flex-col overflow-hidden max-md:flex-1 md:h-full md:shrink-0 md:pt-24 pb-15 md:pb-5"
         :class="mobilePane !== 'places' && 'max-md:hidden'"
       >
         <div

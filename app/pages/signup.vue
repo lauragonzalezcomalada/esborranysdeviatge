@@ -58,6 +58,7 @@ onMounted(() => {
       :gap="10"
       :style="{ position: 'absolute', inset: '0' }"
       :opacity="0.5"
+      :shock-strength="0"
     />
 
     <div
