@@ -288,7 +288,10 @@ const textColors = ['text-(--ui-edit-text)', 'text-(--ui-create-text)', 'text-(-
             class="w-full rounded-3xl border border-(--ui-border)/10 bg-white/40 py-3 px-6 backdrop-blur-2xl shadow-[0_8px_32px_color-mix(in_srgb,var(--glass-shadow)_24%,transparent)]"
           >
             <div class="flex w-full items-center gap-4">
-              <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+              <div
+                v-if="personalTrips.length > 0"
+                class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2"
+              >
                 <div
                   v-for="trip in personalTrips"
                   :key="trip.id"
@@ -298,7 +301,11 @@ const textColors = ['text-(--ui-edit-text)', 'text-(--ui-create-text)', 'text-(-
                   {{ trip.name }}
                 </div>
               </div>
-              <USeparator orientation="vertical" class="h-4 shrink-0" />
+              <USeparator
+                v-if="personalTrips.length > 0"
+                orientation="vertical"
+                class="h-4 shrink-0"
+              />
               <UPopover
                 class="shrink-0"
                 :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"

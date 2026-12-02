@@ -1,5 +1,16 @@
 import type { Database } from "~/types/database.types";
 
+export type Activity = {
+  id: string;
+  name: string;
+  description: string;
+  orderWeight: number;
+  placeId: string;
+  longitude: number | null;
+  latitude: number | null;
+  link: string | null;
+};
+
 export type Place = {
   id: string;
   name: string;
@@ -19,6 +30,7 @@ export type Trip = {
   public: boolean;
   ownerId: string;
   publicToken: string;
+  sharedWith: string[];
 };
 
 function generatePublicToken(length = 6): string {
@@ -61,6 +73,21 @@ function parseCalendarDate(value: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+function toActivity(
+  row: Database["public"]["Tables"]["activities"]["Row"],
+): Activity {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description ?? "",
+    orderWeight: Number(row.order_weight) || 0,
+    placeId: String(row.place_id),
+    longitude: row.longitude === null ? null : Number(row.longitude),
+    latitude: row.latitude === null ? null : Number(row.latitude),
+    link: row.link,
+  };
+}
+
 function toPlace(row: Database["public"]["Tables"]["places"]["Row"]): Place {
   const days = Number(row.days);
   const longitude = row.longitude === null ? null : Number(row.longitude);
@@ -96,6 +123,7 @@ function toTrip(row: Database["public"]["Tables"]["trips"]["Row"]): Trip {
     public: row.public ?? false,
     ownerId: row.owner_id,
     publicToken: row.public_token as string,
+    sharedWith: row.shared_with ?? [],
   } as Trip;
 }
 
@@ -146,10 +174,16 @@ export function useTripPlaces() {
     if (!user.value) {
       throw new Error(t("errors.loginToLoadTrips"));
     }
+    const userId = user.value.sub;
+    const email = user.value.email;
+    const shared = [userId, email].filter((value): value is string => Boolean(value));
+    const sharedFilters = shared.map(
+      (value) => `shared_with.cs.{"${value.replaceAll('"', '\\"')}"}`,
+    );
     const { data, error } = await supabase
       .from("trips")
       .select("*")
-      .eq("owner_id", user.value.sub)
+      .or([`owner_id.eq.${userId}`, ...sharedFilters].join(","))
       .order("created_at", { ascending: true });
 
     if (error) {
@@ -177,6 +211,64 @@ export function useTripPlaces() {
       throw error;
     }
     return toTrip(data);
+  }
+
+  async function loadActivities(placeIds: string[]) {
+    const ids = placeIds.map((id) => Number(id)).filter((id) => Number.isFinite(id));
+    if (!ids.length) return [];
+    const { data, error } = await supabase
+      .from("activities")
+      .select("*")
+      .in("place_id", ids)
+      .order("order_weight", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+    return (data ?? []).map(toActivity);
+  }
+
+  async function insertActivity(input: {
+    placeId: string;
+    name: string;
+    description: string;
+    orderWeight: number;
+    longitude: number | null;
+    latitude: number | null;
+    link: string;
+  }) {
+    const { data, error } = await supabase
+      .from("activities")
+      .insert({
+        place_id: Number(input.placeId),
+        name: input.name,
+        description: input.description || null,
+        order_weight: input.orderWeight,
+        longitude: input.longitude,
+        latitude: input.latitude,
+        link: input.link.trim() || null,
+      })
+      .select("*")
+      .single();
+    if (error) throw error;
+    return toActivity(data);
+  }
+
+  async function updateActivity(activity: Activity) {
+    const { error } = await supabase
+      .from("activities")
+      .update({
+        name: activity.name,
+        description: activity.description || null,
+        longitude: activity.longitude,
+        latitude: activity.latitude,
+        link: activity.link?.trim() || null,
+      })
+      .eq("id", activity.id);
+    if (error) throw error;
+  }
+
+  async function deleteActivity(id: string) {
+    const { error } = await supabase.from("activities").delete().eq("id", id);
+    if (error) throw error;
   }
 
   async function insertPlace(
@@ -288,6 +380,10 @@ export function useTripPlaces() {
 
   return {
     loadPlaces,
+    loadActivities,
+    insertActivity,
+    updateActivity,
+    deleteActivity,
     loadTrip,
     insertPlace,
     updateTrip,

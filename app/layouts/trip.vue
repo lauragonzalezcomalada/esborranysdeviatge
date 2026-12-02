@@ -7,6 +7,7 @@ const {
   trip,
   editMode,
   canBeEdited,
+  isOwner,
   editOpen,
   draftName,
   draftDescription,
@@ -225,6 +226,7 @@ onMounted(() => {
       <template #footer>
         <div class="flex w-full justify-end gap-4">
           <UButton
+            v-if="isOwner"
             icon="i-lucide-trash"
             variant="link"
             class="font-bold text-(--ui-bg-elevated)"

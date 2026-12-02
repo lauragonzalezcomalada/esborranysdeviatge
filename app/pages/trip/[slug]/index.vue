@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Place } from '~/composables/useTripPlaces'
+import type { Activity, Place } from '~/composables/useTripPlaces'
 
 definePageMeta({
   layout: 'trip'
@@ -32,11 +32,12 @@ type DraftLocation = {
 }
 
 useAppColorMode()
-const { loadPlaces, insertPlace, updatePlace, deletePlace, saveOrder }
+const { loadPlaces, loadActivities, insertActivity, updateActivity, deleteActivity, insertPlace, updatePlace, deletePlace, saveOrder }
   = useTripPlaces()
 const { trip, tripId, editMode, canBeEdited } = useTripShell()
 
 const places = ref<Place[]>([])
+const activities = ref<Activity[]>([])
 const focusedPlaceId = ref<string | null>(null)
 const collapseAll = ref(false)
 const pageError = ref('')
@@ -58,12 +59,30 @@ const editName = ref('')
 const editDescription = ref('')
 const editDays = ref<number>()
 
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-let searchGeneration = 0
+const addActivityOpen = ref(false)
+const editingActivityId = ref<string | null>(null)
+const activityPlaceId = ref('')
+const activityName = ref('')
+const activityDescription = ref('')
+const activitySearchQuery = ref('')
+const activitySearchResults = ref<PhotonFeature[]>([])
+const activitySearchStatus = ref<'idle' | 'loading' | 'error'>('idle')
+const activitySettledQuery = ref('')
+const activityLocation = ref<DraftLocation | null>(null)
+const activityLink = ref('')
+const hoveredActivityId = ref<string | null>(null)
 
-const preview = computed<[number, number] | null>(
-  () => selectedLocation.value?.coordinates ?? null
-)
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let activitySearchTimer: ReturnType<typeof setTimeout> | undefined
+let searchGeneration = 0
+let activitySearchGeneration = 0
+
+const preview = computed<[number, number] | null>(() => {
+  if (addActivityOpen.value) {
+    return activityLocation.value?.coordinates ?? null
+  }
+  return selectedLocation.value?.coordinates ?? null
+})
 
 const canSavePlace = computed(
   () => placeName.value.trim().length > 0 && selectedLocation.value !== null
@@ -77,6 +96,7 @@ watch(
   tripId,
   async (id) => {
     places.value = []
+    activities.value = []
     focusedPlaceId.value = null
     addPlaceOpen.value = false
     editPlaceOpen.value = false
@@ -90,6 +110,7 @@ watch(
     }
     try {
       places.value = await loadPlaces(id)
+      activities.value = await loadActivities(places.value.map(place => place.id))
     } catch (error) {
       pageError.value
         = error instanceof Error ? error.message : t('errors.loadTrip')
@@ -104,6 +125,7 @@ watch(editMode, (on) => {
   }
   addPlaceOpen.value = false
   editPlaceOpen.value = false
+  addActivityOpen.value = false
 })
 
 async function deleteEditedPlace(id: string) {
@@ -269,6 +291,155 @@ async function savePlace() {
   }
 }
 
+async function searchActivityPlaces(query: string) {
+  const generation = ++activitySearchGeneration
+  const trimmed = query.trim()
+  if (trimmed.length < 2 || trimmed === activityLocation.value?.label) {
+    activitySearchResults.value = []
+    activitySearchStatus.value = 'idle'
+    activitySettledQuery.value = ''
+    return
+  }
+  activitySearchStatus.value = 'loading'
+  try {
+    const data = await $fetch<PhotonResponse>('/api/places/search', {
+      query: { q: trimmed }
+    })
+    if (generation !== activitySearchGeneration) return
+    activitySearchResults.value = data.features ?? []
+    activitySearchStatus.value = 'idle'
+    activitySettledQuery.value = trimmed
+  } catch {
+    if (generation !== activitySearchGeneration) return
+    activitySearchResults.value = []
+    activitySearchStatus.value = 'error'
+    activitySettledQuery.value = trimmed
+  }
+}
+
+watch(activitySearchQuery, (query) => {
+  if (activityLocation.value && query.trim() !== activityLocation.value.label) {
+    activityLocation.value = null
+  }
+  clearTimeout(activitySearchTimer)
+  activitySearchTimer = setTimeout(() => {
+    searchActivityPlaces(query)
+  }, 300)
+})
+
+function chooseActivityResult(feature: PhotonFeature) {
+  const [lng, lat] = feature.geometry.coordinates
+  const label = placeLabel(feature)
+  activityLocation.value = { label, coordinates: [lng, lat] }
+  activitySearchResults.value = []
+  activitySearchQuery.value = label
+  if (!activityName.value.trim()) {
+    activityName.value = feature.properties.name || label
+  }
+}
+
+function resetActivityDraft() {
+  editingActivityId.value = null
+  activityName.value = ''
+  activityDescription.value = ''
+  activityLink.value = ''
+  activitySearchQuery.value = ''
+  activitySearchResults.value = []
+  activitySearchStatus.value = 'idle'
+  activitySettledQuery.value = ''
+  activityLocation.value = null
+  clearTimeout(activitySearchTimer)
+  activitySearchGeneration += 1
+}
+
+watch(addActivityOpen, (open) => {
+  if (!open) resetActivityDraft()
+})
+
+function openActivityEditor(placeId: string) {
+  activityPlaceId.value = placeId
+  resetActivityDraft()
+  addActivityOpen.value = true
+}
+
+function openExistingActivity(id: string) {
+  const activity = activities.value.find(item => item.id === id)
+  if (!activity || !canBeEdited.value) return
+  activityPlaceId.value = activity.placeId
+  resetActivityDraft()
+  editingActivityId.value = activity.id
+  activityName.value = activity.name
+  activityDescription.value = activity.description
+  activityLink.value = activity.link ?? ''
+  if (activity.longitude !== null && activity.latitude !== null) {
+    const label = `${activity.latitude}, ${activity.longitude}`
+    activityLocation.value = {
+      label,
+      coordinates: [activity.longitude, activity.latitude]
+    }
+    activitySearchQuery.value = label
+  }
+  addActivityOpen.value = true
+}
+
+async function saveActivity() {
+  const location = activityLocation.value
+  const name = activityName.value.trim()
+  const editingId = editingActivityId.value
+  if (!activityPlaceId.value || !location || !name || !canBeEdited.value) return
+  const description = activityDescription.value.trim()
+  const link = activityLink.value.trim() || null
+  try {
+    if (editingId) {
+      const current = activities.value.find(activity => activity.id === editingId)
+      if (!current) return
+      const next: Activity = {
+        ...current,
+        name,
+        description,
+        longitude: location.coordinates[0],
+        latitude: location.coordinates[1],
+        link
+      }
+      await updateActivity(next)
+      const index = activities.value.findIndex(activity => activity.id === editingId)
+      if (index !== -1) activities.value[index] = next
+    } else {
+      const created = await insertActivity({
+        placeId: activityPlaceId.value,
+        name,
+        description,
+        orderWeight: activities.value.filter(
+          activity => activity.placeId === activityPlaceId.value
+        ).length,
+        longitude: location.coordinates[0],
+        latitude: location.coordinates[1],
+        link: activityLink.value
+      })
+      activities.value.push(created)
+    }
+    addActivityOpen.value = false
+    pageError.value = ''
+  } catch (error) {
+    pageError.value
+      = error instanceof Error ? error.message : t('errors.saveActivity')
+  }
+}
+
+async function removeActivity(id: string) {
+  if (!id || !canBeEdited.value) return
+  if (!confirm(t('places.confirmDeleteActivity'))) return
+  try {
+    await deleteActivity(id)
+    activities.value = activities.value.filter(activity => activity.id !== id)
+    if (hoveredActivityId.value === id) hoveredActivityId.value = null
+    pageError.value = ''
+  } catch (error) {
+    pageError.value
+      = error instanceof Error ? error.message : t('errors.deleteActivity')
+  }
+}
+
 function openPlaceEditor(id: string) {
   const place = places.value.find(item => item.id === id) ?? null
   editingPlace.value = place
@@ -372,9 +543,12 @@ onBeforeUnmount(() => {
       >
         <GlobeMap
           :places="places"
+          :activities="activities"
           :focused-place-id="focusedPlaceId"
+          :hovered-activity-id="hoveredActivityId"
           :preview="preview"
           @focus-place="focusedPlaceId = $event"
+          @hover-activity="hoveredActivityId = $event"
         />
       </div>
 
@@ -580,10 +754,16 @@ onBeforeUnmount(() => {
         <TripPlacesPanel
           class="self-end"
           :places="places"
+          :activities="activities"
           :start-date="trip?.startDate ?? null"
           :editing="editMode"
           :collapse-all="collapseAll"
           :focused-place-id="focusedPlaceId"
+          :hovered-activity-id="hoveredActivityId"
+          @add-activity="openActivityEditor"
+          @edit-activity="openExistingActivity"
+          @delete-activity="removeActivity"
+          @hover-activity="hoveredActivityId = $event"
           @focus-place="focusedPlaceId = $event"
           @reorder="savePlaceOrder"
           @edit-place="openPlaceEditor"
@@ -608,6 +788,131 @@ onBeforeUnmount(() => {
         </NuxtLink>
       </div>
     </div>
+
+    <UModal
+      v-model:open="addActivityOpen"
+      :title="editingActivityId ? t('places.editActivity') : t('places.addActivity')"
+      :ui="{
+        title: 'text-(--ui-text-contrast) tracking-tight',
+        content: 'bg-(--ui-text)',
+        close: 'text-(--ui-text-contrast) hover:bg-(--ui-text-contrast)/10'
+      }"
+    >
+      <template #body>
+        <UForm
+          id="add-activity-form"
+          class="flex flex-col gap-3"
+          :on-submit="saveActivity"
+        >
+          <UFormField
+            :label="t('places.search')"
+            :ui="{ label: 'font-semibold text-(--ui-text-contrast)' }"
+          >
+            <UInput
+              v-model="activitySearchQuery"
+              :placeholder="t('places.searchPlaceholder')"
+              autocomplete="off"
+              class="w-full"
+              :ui="{
+                base: 'placeholder:text-(--ui-text-contrast) placeholder:opacity-60 text-(--ui-text-contrast)'
+              }"
+            />
+          </UFormField>
+          <div class="flex flex-col gap-1 text-sm text-white/70">
+            <p
+              v-if="activitySearchStatus === 'loading'"
+              class="text-xs text-(--ui-text-contrast)"
+            >
+              {{ t('places.searching') }}
+            </p>
+            <p
+              v-else-if="activitySearchStatus === 'error'"
+              class="text-xs text-red-300"
+            >
+              {{ t('places.searchError') }}
+            </p>
+            <p
+              v-else-if="
+                activitySearchQuery.trim().length >= 2
+                  && activitySettledQuery === activitySearchQuery.trim()
+                  && activitySearchResults.length === 0
+                  && !activityLocation
+              "
+              class="text-xs text-(--ui-text-contrast)"
+            >
+              {{ t('places.noResults') }}
+            </p>
+            <ul
+              v-if="activitySearchResults.length"
+              class="max-h-48 overflow-y-auto rounded-md border border-white/10 bg-slate-900 py-1 shadow-lg"
+            >
+              <li
+                v-for="(result, index) in activitySearchResults"
+                :key="resultKey(result, index)"
+              >
+                <button
+                  type="button"
+                  class="w-full px-3 py-2 text-left text-sm text-white/90 hover:bg-white/10"
+                  @click="chooseActivityResult(result)"
+                >
+                  {{ placeLabel(result) }}
+                </button>
+              </li>
+            </ul>
+          </div>
+          <UFormField
+            :label="t('common.name')"
+            :ui="{ label: 'font-semibold text-(--ui-text-contrast)' }"
+          >
+            <UInput
+              v-model="activityName"
+              required
+              class="w-full"
+              :ui="{
+                base: 'placeholder:text-(--ui-text-contrast) text-(--ui-text-contrast)'
+              }"
+            />
+          </UFormField>
+          <UFormField
+            :label="t('common.description')"
+            :ui="{ label: 'font-semibold text-(--ui-text-contrast)' }"
+          >
+            <UTextarea
+              v-model="activityDescription"
+              :rows="3"
+              class="w-full"
+              :ui="{
+                base: 'placeholder:text-(--ui-text-contrast) text-(--ui-text-contrast)'
+              }"
+            />
+          </UFormField>
+          <UFormField
+            :label="t('common.link')"
+            :ui="{ label: 'font-semibold text-(--ui-text-contrast)' }"
+          >
+            <UInput
+              v-model="activityLink"
+              type="url"
+              class="w-full"
+              :ui="{
+                base: 'placeholder:text-(--ui-text-contrast) text-(--ui-text-contrast)'
+              }"
+            />
+          </UFormField>
+        </UForm>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end">
+          <UButton
+            type="submit"
+            form="add-activity-form"
+            class="rounded-full"
+          >
+            {{ t('common.save') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
 
     <UModal
       v-model:open="editPlaceOpen"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Map, NavigationControl, Marker, setWorkerUrl } from 'maplibre-gl'
+import { Map as MapLibreMap, NavigationControl, Marker, setWorkerUrl } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import type { Place } from '~/composables/useTripPlaces'
+import type { Activity, Place } from '~/composables/useTripPlaces'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -11,22 +11,34 @@ const maxGlobeDiameter = '85vh'
 
 const props = defineProps<{
   places: Place[]
+  activities?: Activity[]
   focusedPlaceId?: string | null
+  hoveredActivityId?: string | null
   preview?: [number, number] | null
 }>()
 
 const emit = defineEmits<{
   'focus-place': [id: string]
+  'hover-activity': [id: string | null]
 }>()
 
 const container = ref<HTMLDivElement | null>(null)
 const attributionHost = ref<HTMLDivElement | null>(null)
 // const shadowVisible = ref(true);
 
-let map: Map | null = null
+let map: MapLibreMap | null = null
 let resizeObserver: ResizeObserver | null = null
 const markers: Marker[] = []
+const activityMarkers: Marker[] = []
+const activityPins = new Map<string, HTMLButtonElement>()
 let previewMarker: Marker | null = null
+
+function activityPinClass(hovered: boolean) {
+  return [
+    'size-3.5 cursor-pointer rounded-sm border-2 border-white p-0',
+    hovered ? 'bg-amber-300 ring-4 ring-amber-300/40' : 'bg-sky-500 ring-4 ring-sky-500/30'
+  ].join(' ')
+}
 
 function createMap(element: HTMLDivElement) {
   if (map) {
@@ -39,7 +51,7 @@ function createMap(element: HTMLDivElement) {
   })
   resizeObserver.observe(element)
 
-  map = new Map({
+  map = new MapLibreMap({
     container: element,
     style: 'https://tiles.openfreemap.org/styles/liberty',
     center: [-60, -10],
@@ -65,6 +77,7 @@ function createMap(element: HTMLDivElement) {
     map?.setLayoutProperty('label_city', 'icon-optional', true)
     map?.setLayoutProperty('label_city_capital', 'icon-optional', true)
     renderPlaceMarkers()
+    renderActivityMarkers()
     syncPreview()
     focusPlace(props.focusedPlaceId)
     // syncShadow();
@@ -110,6 +123,37 @@ function renderPlaceMarkers() {
 
     markers.push(
       new Marker({ element: pin, anchor: 'center' }).setLngLat(place.coordinates).addTo(map)
+    )
+  }
+}
+
+function renderActivityMarkers() {
+  if (!map) return
+
+  for (const marker of activityMarkers) {
+    marker.remove()
+  }
+  activityMarkers.length = 0
+  activityPins.clear()
+
+  const placeId = props.focusedPlaceId
+  if (!placeId) return
+
+  for (const activity of props.activities ?? []) {
+    if (activity.placeId !== placeId) continue
+    if (activity.longitude === null || activity.latitude === null) continue
+    const pin = document.createElement('button')
+    pin.type = 'button'
+    pin.className = activityPinClass(activity.id === props.hoveredActivityId)
+    pin.setAttribute('aria-label', activity.name)
+    activityPins.set(activity.id, pin)
+    pin.addEventListener('mouseenter', () => emit('hover-activity', activity.id))
+    pin.addEventListener('mouseleave', () => emit('hover-activity', null))
+    pin.addEventListener('click', event => event.stopPropagation())
+    activityMarkers.push(
+      new Marker({ element: pin, anchor: 'center' })
+        .setLngLat([activity.longitude, activity.latitude])
+        .addTo(map)
     )
   }
 }
@@ -191,8 +235,26 @@ watch(
   [() => props.places, () => props.focusedPlaceId],
   () => {
     renderPlaceMarkers()
+    renderActivityMarkers()
   },
   { deep: true }
+)
+
+watch(
+  () => props.activities,
+  () => {
+    renderActivityMarkers()
+  },
+  { deep: true }
+)
+
+watch(
+  () => props.hoveredActivityId,
+  (id) => {
+    for (const [activityId, pin] of activityPins) {
+      pin.className = activityPinClass(activityId === id)
+    }
+  }
 )
 
 watch(
@@ -217,6 +279,9 @@ onBeforeUnmount(() => {
   resizeObserver = null
   previewMarker?.remove()
   previewMarker = null
+  for (const marker of activityMarkers) marker.remove()
+  activityMarkers.length = 0
+  activityPins.clear()
   map?.remove()
   map = null
 })

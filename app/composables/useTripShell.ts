@@ -29,10 +29,19 @@ export function useTripShell() {
   const trip = useState<Trip | null>('trip-shell', () => null)
   const editMode = useState('trip-shell-editing', () => false)
   const user = useSupabaseUser()
-  const canBeEdited = computed(() => {
+  const currentUser = computed(() => user.value as { sub?: string, email?: string } | null)
+  const isOwner = computed(() => {
     const ownerId = trip.value?.ownerId
-    const userId = (user.value as { sub?: string } | null)?.sub
+    const userId = currentUser.value?.sub
     return Boolean(ownerId && userId && ownerId === userId)
+  })
+  const canBeEdited = computed(() => {
+    if (isOwner.value) return true
+    const sharedWith = trip.value?.sharedWith ?? []
+    const identities = [currentUser.value?.sub, currentUser.value?.email]
+      .filter((value): value is string => Boolean(value))
+      .map(value => value.toLowerCase())
+    return sharedWith.some(entry => identities.includes(entry.toLowerCase()))
   })
   const editOpen = useState('trip-shell-edit-open', () => false)
   const draftName = useState('trip-shell-name', () => '')
@@ -91,7 +100,7 @@ export function useTripShell() {
   }
 
   async function removeTrip() {
-    if (!trip.value || !canBeEdited.value) {
+    if (!trip.value || !isOwner.value) {
       return
     }
     if (!confirm(t('trip.confirmDelete'))) {
@@ -106,6 +115,7 @@ export function useTripShell() {
     trip,
     editMode,
     canBeEdited,
+    isOwner,
     editOpen,
     draftName,
     draftDescription,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Place } from '~/composables/useTripPlaces'
+import type { Activity, Place } from '~/composables/useTripPlaces'
 
 const props = defineProps<{
   places: Place[]
@@ -7,6 +7,8 @@ const props = defineProps<{
   editing?: boolean
   collapseAll?: boolean
   focusedPlaceId?: string | null
+  activities?: Activity[]
+  hoveredActivityId?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -14,6 +16,10 @@ const emit = defineEmits<{
   reorder: [places: Place[]]
   'edit-place': [id: string]
   'delete-place': [id: string]
+  'add-activity': [placeId: string]
+  'edit-activity': [id: string]
+  'delete-activity': [id: string]
+  'hover-activity': [id: string | null]
 }>()
 
 const dragFrom = ref<number | null>(null)
@@ -65,6 +71,10 @@ const placeDates = computed(() => {
     return label
   })
 })
+
+function placeActivities(placeId: string) {
+  return (props.activities ?? []).filter((activity) => activity.placeId === placeId)
+}
 
 function isPlaceCollapsed(id: string) {
   return props.collapseAll || collapsedPlaceIds.value.has(id)
@@ -172,6 +182,13 @@ function dropPlace(index: number) {
                 <UButton
                   variant="link"
                   color="success"
+                  icon="i-lucide-plus"
+                  :aria-label="t('places.addActivity')"
+                  @click="emit('add-activity', place.id)"
+                />
+                <UButton
+                  variant="link"
+                  color="success"
                   :aria-label="t('places.edit')"
                   @click="emit('edit-place', place.id)"
                 >
@@ -196,9 +213,56 @@ function dropPlace(index: number) {
               </div>
             </div>
           </template>
-          <template v-if="!isPlaceCollapsed(place.id) && place.description" #default>
-            <div>
-              {{ place.description }}
+          <template
+            v-if="
+              !isPlaceCollapsed(place.id) && (place.description || placeActivities(place.id).length)
+            "
+            #default
+          >
+            <div class="flex flex-col gap-3">
+              <p v-if="place.description">
+                {{ place.description }}
+              </p>
+              <ul v-if="placeActivities(place.id).length" class="flex flex-col gap-2">
+                <li
+                  v-for="activity in placeActivities(place.id)"
+                  :key="activity.id"
+                  class="flex flex-col rounded-md p-2 transition-colors"
+                  :class="
+                    activity.id === hoveredActivityId
+                      ? 'bg-(--ui-text-contrast) text-(--ui-bg)'
+                      : 'bg-(--ui-bg) text-(--ui-text-contrast)'
+                  "
+                  @mouseenter="emit('hover-activity', activity.id)"
+                  @mouseleave="emit('hover-activity', null)"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="font-semibold tracking-tight">{{ activity.name }}</span>
+                    <div v-if="editing" class="flex shrink-0 items-center">
+                      <UButton
+                        variant="link"
+                        color="neutral"
+                        :aria-label="t('places.editActivity')"
+                        @click.stop="emit('edit-activity', activity.id)"
+                      >
+                        <UIcon name="i-lucide-pencil" class="size-4 text-current" />
+                      </UButton>
+                      <UButton
+                        variant="link"
+                        color="neutral"
+                        icon="i-lucide-trash"
+                        class="text-current"
+                        :aria-label="t('places.deleteActivity')"
+                        @click.stop="emit('delete-activity', activity.id)"
+                      />
+                    </div>
+                  </div>
+                  <span v-if="activity.description" class="text-sm opacity-80">
+                    {{ activity.description }}
+                  </span>
+                  <ResourceLinkPreview v-if="activity.link" :url="activity.link" />
+                </li>
+              </ul>
             </div>
           </template>
         </UCard>

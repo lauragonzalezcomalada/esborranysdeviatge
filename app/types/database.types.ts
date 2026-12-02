@@ -231,6 +231,50 @@ export type Database = {
           },
         ];
       };
+      activities: {
+        Row: {
+          latitude: number | null;
+          link: string | null;
+          created_at: string;
+          description: string | null;
+          id: string;
+          longitude: number | null;
+          name: string;
+          order_weight: number;
+          place_id: number;
+        };
+        Insert: {
+          latitude?: number | null;
+          link?: string | null;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          longitude?: number | null;
+          name: string;
+          order_weight?: number;
+          place_id: number;
+        };
+        Update: {
+          latitude?: number | null;
+          link?: string | null;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          longitude?: number | null;
+          name?: string;
+          order_weight?: number;
+          place_id?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "activities_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       places: {
         Row: {
           created_at: string;
@@ -374,6 +418,7 @@ export type Database = {
           owner_id: string | null;
           public: boolean;
           public_token: string | null;
+          shared_with: string[] | null;
           start_date: string | null;
         };
         Insert: {
@@ -384,6 +429,7 @@ export type Database = {
           owner_id?: string | null;
           public?: boolean;
           public_token?: string | null;
+          shared_with?: string[] | null;
           start_date?: string | null;
         };
         Update: {
@@ -394,6 +440,7 @@ export type Database = {
           owner_id?: string | null;
           public?: boolean;
           public_token?: string | null;
+          shared_with?: string[] | null;
           start_date?: string | null;
         };
         Relationships: [];
