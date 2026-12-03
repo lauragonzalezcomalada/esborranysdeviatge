@@ -5,10 +5,12 @@ definePageMeta({
   layout: 'trip'
 })
 
-const tripId = useRoute().params.slug
+const route = useRoute()
+const tripId = route.params.slug
 const { t } = useI18n()
 
 const { canBeEdited } = useTripShell()
+const showPrices = canBeEdited
 
 const {
   loadTripEquipment,
@@ -480,7 +482,7 @@ const memberTripTotals = computed(() => {
     class="min-h-screen w-full overflow-x-hidden flex flex-col md:py-4 px-4 md:px-8 pb-15 md:pb-5"
   >
     <div class="relative flex w-full flex-col max-md:mt-0 md:mt-24">
-      <div class="flex w-full flex-col items-center gap-3">
+      <div v-if="showPrices" class="flex w-full flex-col items-center gap-3">
         <div class="hidden w-full items-center justify-center gap-3 md:flex">
           <div class="flex max-w-[50vw] flex-col items-center gap-2">
             <div class="flex flex-wrap justify-center gap-2">
@@ -530,7 +532,7 @@ const memberTripTotals = computed(() => {
           </div>
         </div>
       </div>
-      <div class="flex w-full items-end justify-end gap-4">
+      <div class="flex w-full items-end justify-end gap-4 mt-2">
         <UInput
           v-model="search"
           icon="i-lucide-search"
@@ -768,6 +770,7 @@ const memberTripTotals = computed(() => {
                         />
                       </UFormField>
                       <UFormField
+                        v-if="showPrices"
                         :label="t('common.price')"
                         :ui="{
                           label: 'font-semibold text-(--ui-text-contrast)'
@@ -878,11 +881,14 @@ const memberTripTotals = computed(() => {
                   </UButton>
                 </div>
                 <div class="flex min-w-0 flex-1 items-center justify-end md:gap-10 gap-2">
-                  <p class="text-xs md:text-sm text-(--ui-text)/70 text-right">
+                  <p v-if="showPrices" class="text-xs md:text-sm text-(--ui-text)/70 text-right">
                     {{ option.quantity }} x {{ option.unit_price }}€
                   </p>
 
-                  <p class="text-sm md:text-md text-(--ui-text) font-semibold whitespace-nowrap">
+                  <p
+                    v-if="showPrices"
+                    class="text-sm md:text-md text-(--ui-text) font-semibold whitespace-nowrap"
+                  >
                     {{ option.quantity * option.unit_price }} €
                   </p>
 
@@ -907,7 +913,7 @@ const memberTripTotals = computed(() => {
               </div>
             </div>
 
-            <div class="flex flex-col items-end gap-2">
+            <div v-if="showPrices" class="flex flex-col items-end gap-2">
               <div class="text-(--ui-text-contrast) font-semibold">
                 {{ t('common.total') }}
                 {{
@@ -933,7 +939,7 @@ const memberTripTotals = computed(() => {
               </div>
             </div>
           </div>
-          <div class="flex gap-2 items-center justify-end">
+          <div v-if="showPrices" class="flex gap-2 items-center justify-end">
             <p class="text-(--ui-text) font-bold tracking-tight">
               {{ t('common.total') }}
               {{
@@ -1055,6 +1061,7 @@ const memberTripTotals = computed(() => {
           </UFormField>
 
           <UFormField
+            v-if="showPrices"
             :label="t('common.price')"
             name="price"
             :ui="{ label: 'font-semibold text-(--ui-text-contrast)' }"
